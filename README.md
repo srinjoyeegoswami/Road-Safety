@@ -1,6 +1,6 @@
 # Road Safety System: curve speed management + crash SOS
 
-**Quick start (Windows):** double-click `start-sos.bat`. Home page opens with links to everything.
+**Quick start:** `python run.py` (any OS; or `./start.sh`), or on Windows double-click `start-sos.bat`. Home page opens with links to everything.
 
 | Page | URL (local) |
 |---|---|
