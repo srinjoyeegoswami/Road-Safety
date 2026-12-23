@@ -79,7 +79,7 @@
     var $ = function (id) { return document.getElementById(id); };
     var alerts = [], seen = {}, first = true, filter = 'all', muted = false, audio = null;
 
-    if (location.pathname.indexOf('/demo') === 0) $('api').value = location.origin;
+    if (location.pathname.indexOf('/demo') === 0) $('api').value = https://road-safety-dldn.onrender.com;
     function api() { return $('api').value.trim().replace(/\/$/, ''); }
 
     function esc(s) {

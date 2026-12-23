@@ -54,8 +54,9 @@ const chart = new Chart($("speedChart").getContext("2d"), {
   },
 });
 
-if (location.pathname.startsWith("/demo")) $("apiUrl").value = location.origin;
-const api = () => $("apiUrl").value.trim().replace(/\/$/, "");
+const RENDER_API = "https://road-safety-dldn.onrender.com";
+$("apiUrl").value = RENDER_API;
+const api = () => ($("apiUrl").value.trim() || RENDER_API).replace(/\/$/, "");
 
 function setSystem(kind, title, msg) {
   $("stateLight").className = "light " + (kind || "");
