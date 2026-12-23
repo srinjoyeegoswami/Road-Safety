@@ -79,9 +79,9 @@
     var $ = function (id) { return document.getElementById(id); };
     var alerts = [], seen = {}, first = true, filter = 'all', muted = false, audio = null;
 
-    if (location.pathname.indexOf('/demo') === 0) $('api').value = https://road-safety-dldn.onrender.com;
-    function api() { return $('api').value.trim().replace(/\/$/, ''); }
-
+    var DEFAULT_API = 'https://road-safety-dldn.onrender.com';
+    $('api').value = DEFAULT_API;
+    function api() { return ($('api').value.trim() || DEFAULT_API).replace(/\/$/, ''); }
     function esc(s) {
       return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
