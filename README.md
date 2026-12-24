@@ -1,84 +1,57 @@
-# Road Safety System: curve speed management + crash SOS
+# RoadSafe
 
-**Quick start:** `python run.py` (any OS; or `./start.sh`), or on Windows double-click `start-sos.bat`. Home page opens with links to everything.
+RoadSafe is a FastAPI-based road safety system built to help drivers slow down safely before sharp curves, detect crashes, and coordinate SOS alerts across a unified backend.
 
-| Page | URL (local) |
-|---|---|
-| Home | http://127.0.0.1:8000/ |
-| Speed website (live curve simulator, has a "Simulate Crash -> SOS" button) | http://127.0.0.1:8000/demo/ |
-| SOS app for the vehicle phone | http://127.0.0.1:8000/sos-app/ |
-| SOS control-room dashboard | http://127.0.0.1:8000/demo/sos-dashboard.html |
-| API docs | http://127.0.0.1:8000/docs |
+## How We Built It
 
-Flow: phone GPS ticks -> `/speed/evaluate` (curve warnings) -> crash or SOS press -> `/sos` (adds last speed and
-vehicle type, nearest police, optional SMS) -> dashboard shows the alert live. For a phone, run `ngrok http 8000`
-and open the https link (GPS, motion sensor and siren need HTTPS).
+We built RoadSafe as a software-first backend and web suite around a closed-loop safety pipeline: **ingestion → physics evaluation → staged intervention (advisory, warning, urgent, intervention) → SOS response**. The FastAPI server powers curve geometry math, OpenStreetMap road data, speed evaluation, and alert routing while serving the homepage, simulator, control-room dashboard, and mobile SOS web app.
 
-## Curve-Aware Speed Management Backend
+## What Makes RoadSafe Different
 
-Given a vehicle's live position/speed, finds the curve ahead, computes the safe entry
-speed for that vehicle type, warns the driver, and, only if the driver does not
-respond, commands a gentle automatic speed limit.
+RoadSafe focuses on **closing the gap**—bringing ADAS-style physics and unified SOS response to low-cost, mixed-traffic roads without needing specialized vehicles or proprietary maps:
 
-## Run
-    pip install -r requirements.txt
-    python -m pytest -q          # 8 tests
-    python simulate.py           # closed-loop scenarios (bike / car / truck)
-    uvicorn app.main:app --reload   # docs at http://127.0.0.1:8000/docs
+1. **Software-first, vehicle-agnostic accessibility:** Most auto-slowing and curve-warning tech lives inside expensive, newer cars with built-in ADAS. By modeling physics across **Bikes** ($1.2\ \text{m/s}^2$), **Cars** ($2.5\ \text{m/s}^2$), and **Trucks** ($1.8\ \text{m/s}^2$) using live OpenStreetMap geometry, this approach targets everyday, mixed-traffic roads—especially **two-wheelers and rural highways** (where India sees 46.2% two-wheeler and 70.8% rural fatalities).
+2. **Closed-loop pipeline in one system:** Existing tools are fragmented. Navigation apps don't trigger roadside LEDs or evaluate vehicle-specific deceleration caps; crash detection apps don't actively prevent overspeeding on curves beforehand. This ties **ingestion → physics evaluation → staged intervention (advisory/warning/urgent/intervention) → SOS** into one unified architecture.
+3. **Physics-based reachability, not static limits:** Static speed signs say *"40 km/h"* to everyone. Checking whether a specific vehicle can actually decelerate safely given **starting speed, distance remaining, road condition (dry/wet/night/fog), and curve radius** is a much more realistic control loop than a fixed threshold.
+4. **Zero-cost, scalable road mapping:** Relying on live OpenStreetMap (OSM) data removes the need for expensive LiDAR surveys or proprietary HD maps to deploy the logic in a new city.
 
-## API
-| Method | Path | Purpose |
-|---|---|---|
-| POST | /speed/evaluate | Send one telemetry tick, get the decision (level, alert, speed cap) |
-| PUT | /curves | Load curve table from the geometry pipeline |
-| GET | /curves, /profiles, /interventions, /health | Inspect |
+## What's Inside
 
-Example request: `{"device_id":"b1","vehicle_type":"bike","lat":22.6437,"lon":88.4,"heading":0,"speed_kmh":70}`
+* **Homepage (`index.html`)** — Quick overview and click-to-promote wireframe carousel linking to all tools.
+* **Speed Simulator (`demo/`)** — Interactive Leaflet and Chart.js map to test safe speeds for bikes, cars, and trucks across dry, wet, night, and fog conditions.
+* **SOS Dashboard (`demo/sos-dashboard.html`)** — Control-room view to track, acknowledge, and resolve live SOS alerts.
+* **SOS Phone App (`sos/`)** — Mobile interface with a siren, live GPS, automatic crash detection (with a 10-second cancel window), and a **112** call backup.
+* **Backend (`app/`)** — FastAPI server handling curve math, OSM curve fetching, speed evaluation (`/speed/evaluate`), and SOS endpoints (`/sos`, `/sos/alerts`).
 
-Key response fields: `level_name`, `action` (none | warn | limit_speed), `safe_speed_kmh`,
-`speed_cap_kmh`, `decel_cmd`, `haptic_hz`, `led`, `brake_light`, `hazard`, `reachable`, `reason`.
+## How to Run Locally
 
-## How it decides
-1. Curve ahead = position AND heading match (ignores parallel roads and opposite carriageway).
-2. `v_safe = sqrt(a_lat x radius)`; a_lat per vehicle (bike 2.5, car 3.0, truck 1.8 m/s2)
-   times condition factor (dry 1.0, night 0.9, wet 0.7, fog 0.65).
-3. `needed_decel = (v^2 - v_safe^2) / (2 x distance)` -> ADVISORY / WARNING / URGENT / INTERVENE.
-4. Driver responding = measured deceleration is at least 60% of needed.
-5. Auto-slow starts only if: not responding for 1.5 s (or physically needed immediately),
-   GPS accuracy <= 15 m, curve confidence >= 0.7, no driver override.
-6. Command: gentle decel (bike <= 1.2, car <= 2.5, truck <= 1.8 m/s2) to 105% of v_safe,
-   brake lights + hazards on, control returned once target speed is reached.
+1. **Install dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-## Safety design (say this to judges)
-- Warn first; auto-slow is a fallback, never the first response.
-- Bikes: throttle limiting only. No automatic braking (it can destabilise a leaning bike).
-- Withholds intervention on poor GPS or uncertain geometry, and says so in `reason`.
-- If auto-slow cannot be enough (`reachable=false`) it tells the driver to brake.
-- Driver can override; every start/end/override is logged to `interventions.jsonl`.
+2. **Start the FastAPI backend:**
+   ```bash
+   python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+   ```
+   *(On Windows, you can also use `start-sos.bat`; on Unix/macOS, `start.sh`.)*
 
-## Limits and next steps
-- `data/curves_sample.json` is SAMPLE data on a straight north-south line. Replace via
-  `PUT /curves` with the geometry pipeline output (emit both travel directions per curve).
-- Real actuation needs vehicle integration (ride-by-wire / ECU / retarder). This backend
-  produces the command; the vehicle-side controller must enforce its own safety limits.
-- Thresholds are literature-based starting values; tune with real ride data.
-- Sessions are in memory; use Redis/DB for multiple server instances.
+3. **Open in your browser:**
+   * **Home:** `http://127.0.0.1:8000/`
+   * **Speed Simulator:** `http://127.0.0.1:8000/demo/`
+   * **SOS Dashboard:** `http://127.0.0.1:8000/demo/sos-dashboard.html`
+   * **SOS Phone App:** `http://127.0.0.1:8000/sos-app/`
+   * **Health Check:** `http://127.0.0.1:8000/health`
+   * **API Docs:** `http://127.0.0.1:8000/docs`
 
-## SOS / crash alerts
-Phone page `sos/index.html` detects a crash (accelerometer) or a manual SOS press, starts a siren and
-POSTs the alert to `POST /sos`. The backend stores it, finds the nearest police station (OpenStreetMap)
-and optionally sends SMS. Police/control room watches `demo/sos-dashboard.html`.
+> **Phone sensor testing over HTTPS:** Run `ngrok http 8000` in another terminal and open the `https://` URL on your phone so GPS, motion sensors, and audio work.
 
-    uvicorn app.main:app --reload --host 0.0.0.0     # backend
-    cd demo && python -m http.server 5500             # open http://localhost:5500/sos-dashboard.html
-    cd sos  && python -m http.server 8001             # open http://localhost:8001 , set Backend SOS URL = http://127.0.0.1:8000/sos
+## Running Tests
 
-| Method | Path | Purpose |
-|---|---|---|
-| POST | /sos | New alert (`trigger`: manual / crash / test, lat, lon, speed_kmh, contact_phone) |
-| GET | /sos/alerts | Alerts, newest first |
-| POST | /sos/{id}/status | acknowledged / resolved |
+```bash
+pytest
+```
 
-Optional SMS (Twilio): set `TWILIO_SID`, `TWILIO_TOKEN`, `TWILIO_FROM`, `SOS_NOTIFY_NUMBERS=+91...,+91...`.
-Without them alerts still reach the dashboard. Phone browsers cannot silently call police, so the page also
-opens the 112 call/SMS. Host the backend on HTTPS for use from a phone.
+## Disclaimer
+
+Speed alerts and recommendations are advisory only—always drive safely. Browsers cannot silently place emergency calls; in a real emergency, call **112**.
