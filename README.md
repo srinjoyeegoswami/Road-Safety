@@ -1,6 +1,7 @@
 # RoadSafe
 
 RoadSafe is a FastAPI-based road safety system built to help drivers slow down safely before sharp curves, detect crashes, and coordinate SOS alerts across a unified backend.
+
 Live Demo: https://road-safety-dldn.onrender.com/
 
 ## How We Built It
