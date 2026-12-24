@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SOS Siren</title>
+<meta name="claude:search" content="An emergency SOS tool. Press the big button to start a loud siren with flashing red and blue lights while showing live GPS latitude and longitude. Coordinates can be copied or shared by WhatsApp, SMS or any share sheet. Similar to a vehicle emergency siren or panic button.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+
+:root{--bg:#000;--card:#101010;--fg:#f5f5f5;--mut:#858585;--bd:#292929;--red:#e5252a;--blue:#1e5bff;
+  color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,Arial,sans-serif}
+*,*:before,*:after{box-sizing:inherit}
+main{max-width:480px;margin:0 auto;padding:20px;display:flex;flex-direction:column;gap:16px;min-height:100vh}
+h1{font-size:18px;margin:0;text-align:center;letter-spacing:1px;font-weight:800}
+.lights{height:12px;border-radius:6px;background:#1d1d1d;transition:background .1s}
+.lights.a{background:var(--red);box-shadow:0 0 22px var(--red)}
+.lights.b{background:var(--blue);box-shadow:0 0 22px var(--blue)}
+#sos{width:220px;height:220px;margin:8px auto;border-radius:50%;border:1px solid #444;background:#fff;color:#000;font-size:44px;font-weight:800;letter-spacing:2px;cursor:pointer}
+#sos.on{background:#171717;color:#f5f5f5;border-color:#444;animation:pulse .6s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.05)}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.lbl{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+.coord{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px;word-break:break-all}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button,.row a{flex:1;min-width:120px;padding:12px;border-radius:8px;border:1px solid var(--bd);background:#171717;color:var(--fg);font-size:14px;text-align:center;text-decoration:none;cursor:pointer}
+.wa{background:#fff!important;color:#000!important;border-color:#fff!important}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #333;background:#000;color:var(--fg);font-size:15px}
+small{color:var(--mut)}
+#ov{display:none;position:fixed;inset:0;z-index:99;background:#000;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
+#ovt{font-size:96px;font-weight:800}
+#cancel{padding:16px 32px;font-size:18px;border-radius:8px;border:0;background:#fff;color:#000;font-weight:700}
+label.sw{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:600}
+select{width:auto}
+
+</style>
+</head>
+<body>
+<main>
+<h1>🚨 SOS Emergency</h1>
+<div class="lights" id="lights"></div>
+<button id="sos">SOS</button>
+<div class="card">
+  <div class="lbl">Live coordinates</div>
+  <div class="coord" id="coord">Waiting for GPS…</div>
+  <small id="meta">Allow location access when asked.</small>
+</div>
+<div id="ov"><div style="font-size:26px;font-weight:700">💥 Crash detected</div><div>Sending SOS in</div><div id="ovt">10</div><button id="cancel">I'M OK - CANCEL</button></div>
+<div class="card">
+  <label class="sw"><input type="checkbox" id="crashChk" style="width:auto"> Auto crash detection</label>
+  <div class="row" style="margin-top:10px">
+    <select id="sens" style="flex:1"><option value="25">Sensitive</option><option value="35" selected>Normal</option><option value="50">Hard impact only</option></select>
+    <button id="test" style="flex:1">Test crash</button>
+  </div>
+  <input id="hook" type="url" placeholder="Backend SOS URL e.g. http://127.0.0.1:8000/sos" style="margin-top:10px">
+  <small>On impact: 10 sec countdown, then siren starts, the alert goes to your backend (police dashboard + SMS) and SMS to 112 opens. Keep this page open on the vehicle phone.</small>
+</div>
+<div class="card">
+  <div class="lbl">Emergency contact number (optional)</div>
+  <input id="phone" type="tel" placeholder="+91XXXXXXXXXX" inputmode="tel">
+</div>
+<div class="row">
+  <a id="pcall" href="tel:112" style="background:var(--red);color:#fff;border-color:var(--red)">📞 Call Police (112)</a>
+  <a id="psms" href="sms:112">💬 SMS 112 + location</a>
+  <a id="pnear" href="https://www.google.com/maps/search/police+station" target="_blank" rel="noopener">🚓 Nearest police station</a>
+</div>
+<div class="row">
+  <a class="wa" id="wa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+  <a id="sms" href="#">SMS</a>
+  <button id="share">Share</button>
+  <button id="copy">Copy</button>
+</div>
+<small>Police buttons: 112 is India's emergency number. A web page cannot silently alert police by itself; these open your phone's call/SMS with your coordinates ready to send. Direct auto-dispatch needs a backend and police API access.</small><br><small id="status"></small>
+</main>
+<script>
+(function(){
+  var btn=document.getElementById('sos'),lights=document.getElementById('lights');
+  var coord=document.getElementById('coord'),meta=document.getElementById('meta'),status=document.getElementById('status');
+  var pos=null,on=false,ctx=null,osc=null,gain=null,sirenT=null,flashT=null,wake=null,watchId=null;
+
+  function msg(){
+    if(!pos)return 'SOS! I need help. (Location not available yet)';
+    var la=pos.latitude.toFixed(6),lo=pos.longitude.toFixed(6);
+    return 'SOS! I need help. My location: '+la+', '+lo+' https://maps.google.com/?q='+la+','+lo;
+  }
+  function links(){
+    var m=encodeURIComponent(msg()),p=document.getElementById('phone').value.replace(/[^\d+]/g,'');
+    document.getElementById('wa').href='https://wa.me/'+p.replace('+','')+'?text='+m;
+    document.getElementById('sms').href='sms:'+p+'?&body='+m;
+    document.getElementById('psms').href='sms:112?&body='+m;
+    document.getElementById('pnear').href=pos?'https://www.google.com/maps/search/police+station/@'+pos.latitude+','+pos.longitude+',15z':'https://www.google.com/maps/search/police+station+near+me';
+  }
+  function onPos(p){
+    pos=p.coords;
+    coord.textContent=pos.latitude.toFixed(6)+', '+pos.longitude.toFixed(6);
+    meta.textContent='Accuracy ±'+Math.round(pos.accuracy)+' m'+(pos.speed!=null&&pos.speed>0?' · '+Math.round(pos.speed*3.6)+' km/h':'');
+    links();
+  }
+  function onErr(e){meta.textContent='GPS unavailable: '+e.message+'. Enable location permission.';}
+  function startGPS(){
+    if(!navigator.geolocation){onErr({message:'not supported'});return;}
+    try{watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:2000,timeout:15000});}catch(e){onErr(e);}
+  }
+
+  function startSiren(){
+    try{
+      ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+      if(ctx.resume)ctx.resume();
+      osc=ctx.createOscillator();gain=ctx.createGain();
+      osc.type='sawtooth';gain.gain.value=1;
+      osc.connect(gain);gain.connect(ctx.destination);osc.start();
+      var up=true,f=600;
+      sirenT=setInterval(function(){
+        f+=up?25:-25;
+        if(f>=1300)up=false;if(f<=600)up=true;
+        osc.frequency.setValueAtTime(f,ctx.currentTime);
+      },20);
+    }catch(e){status.textContent='Audio could not start.';}
+    var s=false;
+    flashT=setInterval(function(){s=!s;lights.className='lights '+(s?'a':'b');document.body.style.background=s?'rgba(229,37,42,.18)':'rgba(30,91,255,.18)';},250);
+    if(navigator.vibrate)try{navigator.vibrate([400,200,400,200,400]);}catch(e){}
+    if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){wake=w;}).catch(function(){});
+  }
+  function stopSiren(){
+    clearInterval(sirenT);clearInterval(flashT);
+    try{osc.stop();osc.disconnect();}catch(e){}
+    lights.className='lights';document.body.style.background='';
+    if(wake){try{wake.release();}catch(e){}wake=null;}
+  }
+  if(location.pathname.indexOf('/sos-app')===0){document.getElementById('hook').value=location.origin+'/sos';}
+  var devId='dev-'+Math.random().toString(36).slice(2,8),skipManual=false;
+  function sendBackend(trigger,tries){
+    var u=hook.value.trim();if(!u)return;
+    tries=tries||0;
+    var body={device_id:devId,trigger:trigger,lat:pos?pos.latitude:null,lon:pos?pos.longitude:null,gps_accuracy_m:pos?pos.accuracy:null,speed_kmh:(pos&&pos.speed!=null)?pos.speed*3.6:null,contact_phone:document.getElementById('phone').value||null,message:msg()};
+    fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
+      .then(function(j){status.textContent='Alert sent to server (ID '+j.id+')'+(j.nearest_police?'. Nearest police: '+j.nearest_police.name+', '+j.nearest_police.distance_km+' km':'.');})
+      .catch(function(){if(tries<3){setTimeout(function(){sendBackend(trigger,tries+1);},4000);}else status.textContent='Server unreachable. Call 112 now.';});
+  }
+  btn.onclick=function(){
+    on=!on;
+    btn.classList.toggle('on',on);
+    btn.textContent=on?'STOP':'SOS';
+    if(on){startSiren();status.textContent='Siren active. Share your location now.';if(!skipManual)sendBackend('manual');}
+    else{stopSiren();status.textContent='';}
+  };
+  document.getElementById('phone').oninput=links;
+  document.getElementById('copy').onclick=function(){
+    var t=msg();
+    if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){status.textContent='Copied.';},function(){status.textContent=t;});
+    else status.textContent=t;
+  };
+  document.getElementById('share').onclick=function(){
+    if(navigator.share)navigator.share({text:msg()}).catch(function(){});
+    else status.textContent='Share not supported here. Use WhatsApp, SMS or Copy.';
+  };
+  var cd=null,cdLeft=0,lastHit=0,cw=null;
+  var chk=document.getElementById('crashChk'),sens=document.getElementById('sens'),ov=document.getElementById('ov'),ovt=document.getElementById('ovt'),hook=document.getElementById('hook');
+  function onMotion(e){
+    var a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+    var g=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z),now=Date.now();
+    if(g>parseFloat(sens.value)&&now-lastHit>15000&&!cd){lastHit=now;triggerCrash();}
+  }
+  function triggerCrash(){
+    if(cd)return;
+    cdLeft=10;ovt.textContent=cdLeft;ov.style.display='flex';
+    cd=setInterval(function(){
+      cdLeft--;ovt.textContent=cdLeft;
+      if(navigator.vibrate)try{navigator.vibrate(200);}catch(e){}
+      if(cdLeft<=0){clearInterval(cd);cd=null;ov.style.display='none';fire();}
+    },1000);
+  }
+  function fire(){
+    skipManual=true;if(!on)btn.click();skipManual=false;
+    links();
+    status.textContent='Crash SOS triggered.';
+    sendBackend('crash');
+    window.location.href=document.getElementById('psms').href;
+  }
+  document.getElementById('cancel').onclick=function(){clearInterval(cd);cd=null;ov.style.display='none';};
+  document.getElementById('test').onclick=triggerCrash;
+  chk.onchange=function(){
+    if(chk.checked){
+      var go=function(){window.addEventListener('devicemotion',onMotion);status.textContent='Crash detection ON. Keep this page open.';};
+      if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){
+        DeviceMotionEvent.requestPermission().then(function(r){if(r==='granted')go();else chk.checked=false;}).catch(function(){chk.checked=false;});
+      }else go();
+      if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){cw=w;}).catch(function(){});
+    }else{
+      window.removeEventListener('devicemotion',onMotion);
+      if(cw){try{cw.release();}catch(e){}cw=null;}
+      status.textContent='Crash detection OFF.';
+    }
+  };
+  startGPS();links();
+})();
+</script>
+</body>
+</html>

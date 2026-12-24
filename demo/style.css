@@ -1,0 +1,16 @@
+/* Speed simulator page only. Shared styles live in ../roadsafe.css */
+
+.leaflet-container { background: #171717; font-family: Inter, Arial, sans-serif; }
+.leaflet-tooltip {
+  background: #101010; color: #f5f5f5; border: 1px solid #383838;
+  box-shadow: none; font-size: 11px;
+}
+.leaflet-tooltip::before { display: none; }
+.leaflet-control-zoom a {
+  background: #101010 !important; color: #eee !important; border-color: #383838 !important;
+}
+.leaflet-control-attribution { background: rgba(0,0,0,.7) !important; color: #666 !important; font-size: 9px; }
+.leaflet-control-attribution a { color: #888 !important; }
+.map-box #map { background: #171717; }
+
+.chart-box canvas { width: 100% !important; height: 100% !important; }

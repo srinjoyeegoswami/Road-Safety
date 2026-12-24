@@ -1,0 +1,42 @@
+[
+  {
+    "id": "C1",
+    "name": "Demo bend 1 (R150)",
+    "lat": 26.9124,
+    "lon": 75.7873,
+    "heading": 0,
+    "radius_m": 150,
+    "length_m": 100,
+    "confidence": 0.9
+  },
+  {
+    "id": "C2",
+    "name": "Demo bend 2 (R110)",
+    "lat": 26.9184,
+    "lon": 75.7873,
+    "heading": 0,
+    "radius_m": 110,
+    "length_m": 90,
+    "confidence": 0.9
+  },
+  {
+    "id": "C3",
+    "name": "Demo bend 3 (R90)",
+    "lat": 26.9244,
+    "lon": 75.7873,
+    "heading": 0,
+    "radius_m": 90,
+    "length_m": 80,
+    "confidence": 0.9
+  },
+  {
+    "id": "C4",
+    "name": "Demo bend 4 (R75)",
+    "lat": 26.9304,
+    "lon": 75.7873,
+    "heading": 0,
+    "radius_m": 75,
+    "length_m": 70,
+    "confidence": 0.9
+  }
+]

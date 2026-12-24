@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RoadSafe | SOS Control Dashboard</title>
+  <link rel="stylesheet" href="roadsafe.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../">
+      <div class="brand-mark">R</div>
+      <div>
+        <div class="brand-name">ROADSAFE</div>
+        <div class="brand-sub">Control room</div>
+      </div>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="../">Home</a>
+      <a href="index.html">Speed simulator</a>
+      <a class="active" href="sos-dashboard.html">SOS dashboard</a>
+      <a href="../sos-app/">SOS phone app</a>
+    </nav>
+    <div class="status" role="status" aria-live="polite">
+      <span class="dot" id="dot" aria-hidden="true"></span>
+      <span id="stat">Connecting…</span>
+      <button class="btn btn-secondary btn-sm" id="muteBtn" type="button" aria-pressed="false">Sound on</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-heading">
+      <div>
+        <h1>SOS Control Dashboard</h1>
+        <p>Live crash and SOS alerts from vehicle phones, refreshed every 3 seconds</p>
+      </div>
+      <div class="breadcrumb">Control room / Alerts</div>
+    </div>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Backend</h2>
+          <div class="sub">API base URL used by this dashboard</div>
+        </div>
+        <input id="api" type="url" value="" aria-label="API URL" style="max-width:320px">
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">Total alerts</div><div class="metric-value" id="cTotal">0</div></div>
+        <div class="metric"><div class="metric-label">New</div><div class="metric-value" id="cNew">0</div></div>
+        <div class="metric"><div class="metric-label">Acknowledged</div><div class="metric-value" id="cAck">0</div></div>
+        <div class="metric"><div class="metric-label">Resolved</div><div class="metric-value" id="cRes">0</div></div>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top:16px" aria-labelledby="alerts-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="alerts-title">Alerts</h2>
+          <div class="sub" id="shown">0 shown</div>
+        </div>
+        <div class="filters" role="group" aria-label="Filter alerts">
+          <button class="filter active" data-filter="all" type="button">All</button>
+          <button class="filter" data-filter="new" type="button">New</button>
+          <button class="filter" data-filter="acknowledged" type="button">Acknowledged</button>
+          <button class="filter" data-filter="resolved" type="button">Resolved</button>
+        </div>
+      </div>
+      <div class="alert-list" id="list" aria-live="polite">
+        <div class="empty">Loading alerts…</div>
+      </div>
+    </section>
+
+    <footer>Alerts come from the RoadSafe backend. In an emergency, call 112.</footer>
+  </main>
+
+  <script>
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var alerts = [], seen = {}, first = true, filter = 'all', muted = false, audio = null;
+
+    var DEFAULT_API = 'https://road-safety-dldn.onrender.com';
+    $('api').value = DEFAULT_API;
+    function api() { return ($('api').value.trim() || DEFAULT_API).replace(/\/$/, ''); }
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function setStat(ok, text) {
+      $('dot').className = 'dot ' + (ok ? 'ok' : 'off');
+      $('stat').textContent = text;
+    }
+
+    function beep() {
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        var o = audio.createOscillator();
+        o.type = 'square';
+        o.frequency.value = 880;
+        o.connect(audio.destination);
+        o.start();
+        setTimeout(function () { o.stop(); }, 400);
+      } catch (e) { /* audio blocked until the first click */ }
+    }
+
+    function card(a) {
+      var p = a.nearest_police;
+      var hasFix = a.lat != null && a.lon != null;
+      var when = new Date(a.received_at * 1000).toLocaleString();
+      var loc = hasFix ? Number(a.lat).toFixed(5) + ', ' + Number(a.lon).toFixed(5) : 'No GPS fix';
+      var acc = a.gps_accuracy_m != null ? ' · ±' + Math.round(a.gps_accuracy_m) + ' m' : '';
+      var spd = a.speed_kmh != null ? ' · ' + Math.round(a.speed_kmh) + ' km/h' : '';
+      var ctx = a.vehicle_context
+        ? '<div class="alert-meta">Last telemetry: ' + esc(a.vehicle_context.speed_level || 'n/a') +
+          ' · curve ' + esc(a.vehicle_context.curve_id || 'none') + '</div>'
+        : '';
+      var police = p
+        ? 'Nearest police: <b>' + esc(p.name) + '</b> (' + esc(p.distance_km) + ' km)' +
+          (p.phone ? ' · ' + esc(p.phone) : '')
+        : 'No police station found nearby. Call ' + esc(a.emergency_number) + '.';
+
+      var actions = '';
+      if (a.maps_link) actions += '<a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="' + esc(a.maps_link) + '">Open map</a>';
+      if (p && hasFix) {
+        actions += '<a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' +
+          encodeURIComponent(a.lat + ',' + a.lon) + '&origin=' + encodeURIComponent(p.lat + ',' + p.lon) + '">Route from police</a>';
+      }
+      actions += '<a class="btn btn-secondary btn-sm" href="tel:' + esc(a.emergency_number) + '">Call ' + esc(a.emergency_number) + '</a>';
+      if (a.status === 'new') actions += '<button class="btn btn-primary btn-sm" type="button" data-act="acknowledged" data-id="' + esc(a.id) + '">Acknowledge</button>';
+      if (a.status !== 'resolved') actions += '<button class="btn btn-secondary btn-sm" type="button" data-act="resolved" data-id="' + esc(a.id) + '">Resolve</button>';
+
+      return '<article class="alert-card ' + esc(a.status) + '">' +
+        '<div class="alert-top"><span><span class="badge ' + esc(a.trigger) + '">' + esc(a.trigger) + '</span> &nbsp;' + esc(a.device_id) + '</span>' +
+        '<span class="muted small">' + esc(when) + '</span></div>' +
+        '<div class="alert-meta">' + esc(loc) + esc(acc) + esc(spd) + ' · status <b>' + esc(a.status) + '</b></div>' +
+        '<div class="alert-info">' + police + '</div>' +
+        ctx +
+        (a.message ? '<div class="alert-meta">' + esc(a.message) + '</div>' : '') +
+        '<div class="alert-actions">' + actions + '</div>' +
+        '</article>';
+    }
+
+    function render() {
+      var counts = { total: alerts.length, new: 0, acknowledged: 0, resolved: 0 };
+      alerts.forEach(function (a) { if (counts[a.status] != null) counts[a.status]++; });
+      $('cTotal').textContent = counts.total;
+      $('cNew').textContent = counts.new;
+      $('cAck').textContent = counts.acknowledged;
+      $('cRes').textContent = counts.resolved;
+
+      var items = alerts.filter(function (a) { return filter === 'all' || a.status === filter; });
+      $('shown').textContent = items.length + ' shown';
+      $('list').innerHTML = items.length
+        ? items.map(card).join('')
+        : '<div class="empty">' + (alerts.length ? 'No alerts match this filter.' : 'No alerts yet. Trigger one from the simulator or the phone app.') + '</div>';
+    }
+
+    function poll() {
+      fetch(api() + '/sos/alerts?limit=100', { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (items) {
+          var fresh = items.filter(function (a) { return !seen[a.id] && a.status === 'new' && a.trigger !== 'test'; });
+          items.forEach(function (a) { seen[a.id] = true; });
+          if (!first && fresh.length && !muted) beep();
+          first = false;
+          alerts = items;
+          setStat(true, 'Live · ' + items.length + ' alerts');
+          render();
+        })
+        .catch(function () {
+          setStat(false, 'Server unreachable');
+        });
+    }
+
+    function setStatus(id, status) {
+      fetch(api() + '/sos/' + encodeURIComponent(id) + '/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: status }),
+      }).then(poll).catch(function () { setStat(false, 'Could not update alert'); });
+    }
+
+    $('list').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-act]');
+      if (btn) setStatus(btn.getAttribute('data-id'), btn.getAttribute('data-act'));
+    });
+
+    document.querySelectorAll('[data-filter]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        filter = b.getAttribute('data-filter');
+        document.querySelectorAll('[data-filter]').forEach(function (x) {
+          x.classList.toggle('active', x === b);
+        });
+        render();
+      });
+    });
+
+    $('muteBtn').addEventListener('click', function (e) {
+      muted = !muted;
+      e.target.textContent = muted ? 'Sound off' : 'Sound on';
+      e.target.setAttribute('aria-pressed', String(muted));
+    });
+
+    $('api').addEventListener('change', function () { first = true; poll(); });
+
+    poll();
+    setInterval(poll, 3000);
+  })();
+  </script>
+</body>
+</html>

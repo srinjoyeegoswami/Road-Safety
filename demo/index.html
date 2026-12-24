@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RoadSafe | Speed Management</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="roadsafe.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../">
+      <div class="brand-mark">R</div>
+      <div>
+        <div class="brand-name">ROADSAFE</div>
+        <div class="brand-sub">Intelligent Road Safety System</div>
+      </div>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="../">Home</a>
+      <a class="active" href="index.html">Speed simulator</a>
+      <a href="sos-dashboard.html">SOS dashboard</a>
+      <a href="../sos-app/">SOS phone app</a>
+    </nav>
+    <div class="status" role="status" aria-live="polite">
+      <span class="dot" id="apiDot" aria-hidden="true"></span>
+      <span id="apiText">Checking backend…</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-heading">
+      <div>
+        <h1>Speed Management</h1>
+        <p>Curve monitoring and vehicle speed simulation</p>
+      </div>
+      <div class="breadcrumb">Dashboard / Speed control</div>
+    </div>
+
+    <div class="grid-main">
+      <section class="panel" aria-labelledby="map-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="map-title">Curve map</h2>
+            <div class="sub">Click a curve marker or pick one in the controls</div>
+          </div>
+          <span class="tag" id="modeTag">IDLE</span>
+        </div>
+        <div class="map-box">
+          <div id="map"></div>
+          <div class="map-legend"><span>●</span> Vehicle &nbsp; <span style="color:#8e8e93">●</span> Curve (radius shown on hover)</div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-label">Current speed</div><div class="metric-value" id="mSpeed">—</div></div>
+          <div class="metric"><div class="metric-label">Safe curve speed</div><div class="metric-value" id="mSafe">—</div></div>
+          <div class="metric"><div class="metric-label">Distance ahead</div><div class="metric-value" id="mDist">—</div></div>
+          <div class="metric"><div class="metric-label">Curve radius</div><div class="metric-value" id="mRadius">—</div></div>
+        </div>
+        <div class="led off" id="led">
+          <span id="levelText">CLEAR</span>
+          <span id="ledText">LED OFF</span>
+        </div>
+        <div class="reason" id="reason">Loading curves from the backend…</div>
+      </section>
+
+      <section class="panel controls" aria-labelledby="controls-title">
+        <div>
+          <h2 id="controls-title">Simulation controls</h2>
+          <div class="sub">Configure vehicle and road conditions</div>
+        </div>
+
+        <div class="field">
+          <label for="apiUrl">Backend URL</label>
+          <input id="apiUrl" type="url" value="">
+        </div>
+
+        <div class="field">
+          <label for="citySelect">City</label>
+          <select id="citySelect"></select>
+        </div>
+
+        <button class="btn btn-secondary" id="loadBtn" type="button">1. Load city curves</button>
+        <button class="btn btn-secondary" id="fetchBtn" type="button" title="Downloads real road bends from OpenStreetMap for this city">Fetch live OSM curves for city</button>
+
+        <div class="field">
+          <label for="curveSelect">Selected curve</label>
+          <select id="curveSelect"><option value="">Load curves first…</option></select>
+        </div>
+
+        <div class="two">
+          <div class="field">
+            <label for="vehicle">Vehicle</label>
+            <select id="vehicle">
+              <option value="bike">Bike (1.2 m/s² cap)</option>
+              <option value="car" selected>Car (2.5 m/s² cap)</option>
+              <option value="truck">Truck (1.8 m/s² cap)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="condition">Road condition</label>
+            <select id="condition">
+              <option value="dry">Dry</option>
+              <option value="wet">Wet</option>
+              <option value="night">Night</option>
+              <option value="fog">Fog</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="range-head">
+            <label for="startSpeed">Starting speed</label>
+            <strong id="speedLabel">80 km/h</strong>
+          </div>
+          <input id="startSpeed" type="range" min="20" max="120" step="1" value="80">
+        </div>
+
+        <div>
+          <div class="range-head">
+            <label for="startDist">Distance before curve</label>
+            <strong id="distLabel">160 m</strong>
+          </div>
+          <input id="startDist" type="range" min="50" max="300" step="10" value="160">
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" id="startBtn" type="button">2. Start Simulation (Show Slowdown)</button>
+          <button class="btn btn-secondary" id="runAllBtn" type="button">Run all: bike, car, truck through every curve</button>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="stopBtn" type="button">Stop</button>
+            <button class="btn btn-secondary" id="resetBtn" type="button">Reset</button>
+          </div>
+          <button class="btn btn-danger" id="sosBtn" type="button" title="Sends a crash SOS for this simulated vehicle to the dashboard">⚠ Simulate crash → SOS</button>
+        </div>
+
+        <div class="system-state" aria-live="polite">
+          <div>
+            <div class="state-title" id="sysTitle">System ready</div>
+            <div class="state-msg" id="sysMsg">Waiting for simulation</div>
+          </div>
+          <span class="light" id="stateLight"></span>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section class="panel" aria-labelledby="chart-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="chart-title">Speed analysis</h2>
+            <div class="sub">Vehicle speed against the safe curve speed, per tick</div>
+          </div>
+          <span class="tag">LIVE</span>
+        </div>
+        <div class="chart-box"><canvas id="speedChart"></canvas></div>
+      </section>
+
+      <section class="panel" aria-labelledby="decision-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="decision-title">Backend decision</h2>
+            <div class="sub">Latest response from /speed/evaluate</div>
+          </div>
+          <span class="tag">DECISION</span>
+        </div>
+        <div>
+          <div class="metrics" style="grid-template-columns:1fr 1fr">
+            <div class="metric"><div class="metric-label">Action</div><div class="metric-value sm" id="kAction">—</div></div>
+            <div class="metric"><div class="metric-label">Brake light</div><div class="metric-value sm" id="kBrake">OFF</div></div>
+            <div class="metric"><div class="metric-label">Decel command</div><div class="metric-value sm" id="kDecel">—</div></div>
+            <div class="metric"><div class="metric-label">Reachable by auto-slow</div><div class="metric-value sm" id="kReach">—</div></div>
+          </div>
+        </div>
+        <div class="panel-header" style="border-top:1px solid var(--border);border-bottom:0">
+          <h3>Latest SOS</h3>
+          <span class="tag" id="sosTag">STANDBY</span>
+        </div>
+        <div class="pad">
+          <div id="sosStatus" style="font-size:12px;font-weight:700">No active alerts</div>
+          <div class="sub" id="sosDesc" style="font-size:11px;line-height:1.5">Emergency monitoring is on standby.</div>
+        </div>
+      </section>
+    </div>
+
+    <footer>Demo interface · Speed guidance is advisory. In an emergency, call 112.</footer>
+  </main>
+
+  <script src="cities.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
