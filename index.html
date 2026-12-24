@@ -7,20 +7,15 @@
   <title>RoadSafe | Home</title>
   <link rel="stylesheet" href="demo/roadsafe.css">
 </head>
-<body>
+<body class="home">
   <header class="topbar">
-    <a class="brand" href="./">
+    <a class="brand" href="./" aria-label="RoadSafe home">
       <div class="brand-mark">R</div>
-      <div>
-        <div class="brand-name">ROADSAFE</div>
-        <div class="brand-sub">Intelligent Road Safety System</div>
-      </div>
+      <div class="brand-name">ROADSAFE</div>
     </a>
     <nav class="nav" aria-label="Main">
-      <a class="active" href="./">Home</a>
-      <a href="demo/">Speed simulator</a>
-      <a href="demo/sos-dashboard.html">SOS dashboard</a>
-      <a href="sos-app/">SOS phone app</a>
+      <a href="#tools">Tools</a>
+      <a href="#emergency">Emergency</a>
       <a href="docs">API docs</a>
     </nav>
     <div class="status" role="status" aria-live="polite">
@@ -29,22 +24,20 @@
     </div>
   </header>
 
-  <main class="container">
-    <div class="page-heading">
-      <div>
-        <h1>Road Safety Platform</h1>
-        <p>Curve speed management, crash detection and SOS alerts on one backend</p>
-      </div>
-      <div class="breadcrumb">Home / Overview</div>
-    </div>
+  <aside class="rail-l" aria-label="Links">
+    <a href="https://github.com/soham53crtl/Road-Safety" rel="noopener">GITHUB</a>
+  </aside>
+  <a class="rail-r" href="#tools" aria-label="Scroll to tools">SCROLL</a>
 
-    <div class="grid-main">
-      <section class="panel" aria-labelledby="overview-title">
+  <main>
+    <!-- 01 HERO -->
+    <section class="slide" id="top" aria-labelledby="hero-title">
+      <div class="eyebrow">Intelligent</div>
+      <h1 class="wordmark" id="hero-title">ROADSAFE</h1>
+      <div class="tagline">Curve speed management · Crash SOS</div>
+      <div class="panel hero-metrics" aria-labelledby="overview-title">
         <div class="panel-header">
-          <div>
-            <h2 id="overview-title">System overview</h2>
-            <div class="sub">Live values from the backend</div>
-          </div>
+          <h2 id="overview-title">System overview</h2>
           <span class="tag" id="liveTag">CHECKING</span>
         </div>
         <div class="metrics">
@@ -53,118 +46,91 @@
           <div class="metric"><div class="metric-label">Active sessions</div><div class="metric-value" id="mSessions">—</div></div>
           <div class="metric"><div class="metric-label">Open SOS alerts</div><div class="metric-value" id="mAlerts">—</div></div>
         </div>
-      </section>
+      </div>
+      <div class="slide-no">.01</div>
+    </section>
 
-      <section class="panel controls">
+    <!-- 02 TOOLS -->
+    <section class="slide" id="tools" aria-labelledby="tools-title">
+      <h2 class="eyebrow" id="tools-title" style="font-weight:400">Tools · one backend</h2>
+      <div class="stage" id="stage">
+        <a class="tool-card" id="l-dash" href="demo/sos-dashboard.html" data-name="SOS Dashboard" data-desc="Live alerts from vehicles, nearest police station, acknowledge and resolve actions.">
+          <div class="tool-no">.02</div><div class="mock"><i></i><i></i><i></i><i></i><b></b></div>
+        </a>
+        <a class="tool-card active" id="l-demo" href="demo/" data-name="Speed Simulator" data-desc="Warns the driver first, then gently limits speed before a dangerous curve.">
+          <div class="tool-no">.01</div><div class="mock"><i></i><i></i><i></i><i></i><b></b></div>
+        </a>
+        <a class="tool-card" id="l-sos" href="sos-app/" data-name="SOS Phone App" data-desc="Siren, live GPS, automatic crash detection with a 10-second cancel window.">
+          <div class="tool-no">.03</div><div class="mock"><i></i><i></i><i></i><i></i><b></b></div>
+        </a>
+      </div>
+      <div class="tool-name" id="toolName" aria-live="polite">Speed Simulator</div>
+      <p class="tool-desc" id="toolDesc">Warns the driver first, then gently limits speed before a dangerous curve.</p>
+      <div class="stage-ctl">
+        <button class="arrow" id="prevBtn" type="button" aria-label="Previous tool">←</button>
+        <a class="btn btn-secondary" id="toolBtn" href="demo/">View project</a>
+        <button class="arrow" id="nextBtn" type="button" aria-label="Next tool">→</button>
+      </div>
+      <div class="slide-no">.02</div>
+    </section>
+
+    <!-- 03 EMERGENCY -->
+    <section class="slide" id="emergency" aria-labelledby="em-title">
+      <div class="contact-grid">
         <div>
-          <h2>System</h2>
-          <div class="sub">Backend and project status</div>
-        </div>
-        <div class="system-state" aria-live="polite">
-          <div>
-            <div class="state-title" id="systemStatus">Checking</div>
-            <div class="state-msg" id="systemMessage">Connecting to the backend</div>
-          </div>
-          <span class="light" id="stateLight"></span>
-        </div>
-        <div class="btn-row">
-          <a class="btn btn-primary" href="demo/">Open simulator</a>
-          <a class="btn btn-danger" href="demo/sos-dashboard.html">SOS dashboard</a>
-        </div>
-      </section>
-    </div>
-
-    <div class="grid-2">
-      <section class="panel" aria-labelledby="tools-title">
-        <div class="panel-header">
-          <div>
-            <h2 id="tools-title">Tools</h2>
-            <div class="sub">Each tool runs on the same backend</div>
-          </div>
-          <span class="tag">4 TOOLS</span>
-        </div>
-        <div class="row">
-          <div>
-            <div class="row-title">Speed simulator</div>
-            <div class="row-desc">Warns the driver first, then gently limits speed before a dangerous curve.</div>
-          </div>
-          <a class="btn btn-primary" id="l-demo" href="demo/">Open</a>
-        </div>
-        <div class="row">
-          <div>
-            <div class="row-title">SOS phone app</div>
-            <div class="row-desc">Siren, live GPS, automatic crash detection with a 10-second cancel window.</div>
-          </div>
-          <a class="btn btn-danger" id="l-sos" href="sos-app/">Open</a>
-        </div>
-        <div class="row">
-          <div>
-            <div class="row-title">SOS control dashboard</div>
-            <div class="row-desc">Live alerts from vehicles, nearest police station, acknowledge and resolve actions.</div>
-          </div>
-          <a class="btn btn-secondary" id="l-dash" href="demo/sos-dashboard.html">Open</a>
-        </div>
-        <div class="row">
-          <div>
-            <div class="row-title">API reference</div>
-            <div class="row-desc"><code>/speed/evaluate</code> <code>/sos</code> <code>/curves</code>, tried live in the browser.</div>
-          </div>
-          <a class="btn btn-secondary" id="l-docs" href="docs">Open</a>
-        </div>
-      </section>
-
-      <section class="panel" aria-labelledby="how-title">
-        <div class="panel-header">
-          <div>
-            <h2 id="how-title">How it works</h2>
-            <div class="sub">From vehicle telemetry to a control-room response</div>
-          </div>
-          <span class="tag">FLOW</span>
-        </div>
-        <div class="pad">
-          <ol class="steps">
-            <li><div><b>Telemetry</b><span>The vehicle sends GPS ticks to <code>/speed/evaluate</code> for curve warnings.</span></div></li>
-            <li><div><b>Crash or SOS</b><span>On a crash or a manual press, the phone posts to <code>/sos</code>.</span></div></li>
-            <li><div><b>Enrich</b><span>The backend adds the last speed and vehicle type, and finds the nearest police station.</span></div></li>
-            <li><div><b>Respond</b><span>The dashboard shows the alert live. SMS goes out if it is configured.</span></div></li>
+          <div class="eyebrow" style="text-align:left">Emergency</div>
+          <div class="big-call" id="em-title">CALL 112</div>
+          <p class="muted" style="max-width:460px">Speed guidance is advisory and does not replace the driver's judgment. A web page cannot silently call the police, so the phone app opens the 112 call or SMS as a backup.</p>
+          <ol class="steps" style="max-width:520px;margin-top:18px">
+            <li><div><b>Telemetry</b><span>GPS ticks go to <code>/speed/evaluate</code> for curve warnings.</span></div></li>
+            <li><div><b>Crash or SOS</b><span>The phone posts to <code>/sos</code>.</span></div></li>
+            <li><div><b>Enrich</b><span>Last speed, vehicle type and nearest police station are added.</span></div></li>
+            <li><div><b>Respond</b><span>The dashboard shows it live. SMS goes out if configured.</span></div></li>
           </ol>
         </div>
-      </section>
-    </div>
-
-    <div class="grid-2">
-      <section class="panel" aria-labelledby="run-title">
-        <div class="panel-header">
-          <div>
-            <h2 id="run-title">Running locally</h2>
-            <div class="sub">Windows</div>
+        <div class="floating">
+          <h2>Run locally</h2>
+          <div class="system-state" aria-live="polite" style="margin-bottom:18px">
+            <div>
+              <div class="state-title" id="systemStatus">Checking</div>
+              <div class="state-msg" id="systemMessage">Connecting to the backend</div>
+            </div>
+            <span class="light" id="stateLight"></span>
           </div>
-          <span class="tag">START</span>
-        </div>
-        <div class="pad" style="font-size:12px;line-height:1.6;color:#bdbdbd">
-          Run <code>start-sos.bat</code> and keep the window open. The home page opens automatically at
-          <code>http://127.0.0.1:8000/</code>. For a phone, run <code>ngrok http 8000</code> and open the HTTPS link,
-          because GPS, the motion sensor and the siren need HTTPS.
-        </div>
-      </section>
-
-      <section class="panel" aria-labelledby="safety-title">
-        <div class="panel-header">
-          <div>
-            <h2 id="safety-title">Safety note</h2>
-            <div class="sub">What the system does and does not do</div>
+          <p>Windows: run <code>start-sos.bat</code> and keep the window open. The home page opens at <code>http://127.0.0.1:8000/</code>.</p>
+          <p>For a phone, run <code>ngrok http 8000</code> and open the HTTPS link, because GPS, the motion sensor and the siren need HTTPS.</p>
+          <div class="btn-row" style="margin-top:18px">
+            <a class="btn btn-primary" id="l-docs" href="docs">API reference</a>
+            <a class="btn btn-danger" href="demo/sos-dashboard.html">SOS dashboard</a>
           </div>
-          <span class="tag">READ</span>
         </div>
-        <div class="pad" style="font-size:12px;line-height:1.6;color:#bdbdbd">
-          Speed guidance is advisory and does not replace the driver's judgment. A web page cannot silently call
-          the police, so the phone app opens the 112 call or SMS as a backup. In an emergency, call 112.
-        </div>
-      </section>
-    </div>
-
-    <footer>RoadSafe · Demo interface · Speed guidance is advisory. In an emergency, call 112.</footer>
+      </div>
+      <footer>RoadSafe · Demo interface · In an emergency, call 112</footer>
+      <div class="slide-no">.03</div>
+    </section>
   </main>
+
+  <script>
+  // Tools carousel
+  (function () {
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.tool-card'));
+    var name = document.getElementById('toolName'), desc = document.getElementById('toolDesc'), btn = document.getElementById('toolBtn');
+    var cur = 1;
+    function show(i) {
+      cur = (i + cards.length) % cards.length;
+      cards.forEach(function (c, k) { c.classList.toggle('active', k === cur); });
+      name.textContent = cards[cur].dataset.name;
+      desc.textContent = cards[cur].dataset.desc;
+      btn.setAttribute('href', cards[cur].getAttribute('href'));
+    }
+    cards.forEach(function (c, k) {
+      c.addEventListener('click', function (e) { if (k !== cur) { e.preventDefault(); show(k); } });
+    });
+    document.getElementById('prevBtn').addEventListener('click', function () { show(cur - 1); });
+    document.getElementById('nextBtn').addEventListener('click', function () { show(cur + 1); });
+    btn.addEventListener('click', function () { btn.setAttribute('href', cards[cur].getAttribute('href')); }); // picks up any href set later by the status script
+  })();
+  </script>
 
   <script>
   (function () {
